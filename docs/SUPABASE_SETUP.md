@@ -29,7 +29,7 @@ The schema is not on the project's exposed schemas list, and RLS is on with no p
 
 ## Shared project rules
 
-This project is shared with other apps. Follow the `shared-supabase` skill:
+This project is shared with other apps. Follow the `jp-shared-supabase` skill:
 
 - Never run `supabase db push`.
 - Put each schema change in a new timestamped file in `supabase/migrations/`, touching only `ierne_tennis`.
