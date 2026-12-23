@@ -112,6 +112,14 @@ GET requests take no custom headers. POST requests are `application/x-www-form-u
 | `cancelChallenge` | admin | `fixtureId` of an unplayed ladder challenge |
 | `setLadderStartPositions` | admin | `compId, order[]` (entrant ids, top first) |
 | `issueInvite`, `listInvites`, `revokeInvite`, `listAccounts`, `disableAccount`, `setAccountAdmin`, `setAccountApprover` | admin | as in the snooker app |
+| `submitFeedback` | session of an admin account (not the Admin Mode secret) | `kind` (`bug`\|`idea`), `description` (≤ 5,000), `page`, `url` (secret parameters removed), `appVersion`, `context` (≤ 30 KB), `pageText` (≤ 60 KB), `images[]: { base64, mimeType }` (≤ 3, ≤ 1 MB each). 30 an hour per account. Returns `id` |
+| `listFeedback` | any signed-in account: own reports; an admin account: all (`mine: true` for own) | `status` (or `all`), `before`, `limit`. Returns `reports`, `counts`, `nextBefore`, `canReport`, `canReview` |
+| `getFeedback` | the reporter or an admin account | `id`. Returns `report` with `context`, `pageText`, `images[]: { url }` (signed, 1 hour) |
+| `setFeedbackStatus` | admin account | `id`, `status` (`new`\|`planned`\|`done`\|`declined`\|`duplicate`), optional `reviewNote`, `planRef`, `duplicateOf` (required for `duplicate`) |
+| `editFeedback` | admin account, or the reporter while the report is `new` (otherwise 409) | `id`, optional `kind`, `description`, `images[]: { index, base64, mimeType }` (replaces the stored picture at that 0-based position with a marked copy), `addImages[]: { base64, mimeType }` (adds pictures, 3 in all). Returns the report as `getFeedback` does |
+| `deleteFeedback` | admin account, or the reporter while the report is `new` | `id`. Deletes its pictures too |
+
+The feedback actions live in `feedback.ts`, are routed before the other POST sets, and check the session themselves. Reports are in `ierne_tennis.feedback_reports`; pictures are in the private bucket `ierne-tennis-feedback` at `<reportId>/<n>.<ext>`.
 
 ## Setting up from scratch
 

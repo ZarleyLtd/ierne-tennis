@@ -28,6 +28,9 @@
 //   { "action": "...", "data": { ... }, "adminToken": "<HMAC token>", "sessionToken": "..." }
 // Env IERNE_TENNIS_ADMIN_SECRET is required for the admin PIN.
 //
+// Feedback reports (feedback.ts; player session, admin accounts only for now):
+//   submitFeedback, listFeedback, getFeedback, setFeedbackStatus, editFeedback, deleteFeedback
+//
 // Scores: score_a / score_b store SETS won; set_scores stores the set detail.
 // Standings ordering: points, set difference, game difference, head-to-head
 // mini-league among the tied entrants, then name.
@@ -76,6 +79,7 @@ import {
   validateSets,
 } from "./scoring.ts";
 import { challengeBlockReason, LadderEntrant, LadderResult, replayLadder } from "./ladder.ts";
+import { dispatchFeedback, FEEDBACK_ACTIONS } from "./feedback.ts";
 
 const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -2412,6 +2416,16 @@ async function dispatchAdminAccount(envelope: PostEnvelope): Promise<Response> {
 
 async function dispatchPost(envelope: PostEnvelope, req: Request): Promise<Response> {
   if (PUBLIC_POST_ACTIONS.has(envelope.action)) return dispatchAccount(envelope, req);
+  if (FEEDBACK_ACTIONS.has(envelope.action)) {
+    try {
+      return jsonResponse(
+        await dispatchFeedback(db(), storageClient(), envelope.action, envelope.sessionToken, envelope.data),
+      );
+    } catch (err) {
+      if (err instanceof ApiError) return errorResponse(err.message, err.status);
+      throw err;
+    }
+  }
   if (PLAYER_RESULT_ACTIONS.has(envelope.action)) {
     switch (envelope.action) {
       case "updateFixtureResult": return handleUpdateFixtureResult(envelope);
