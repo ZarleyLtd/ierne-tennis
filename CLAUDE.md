@@ -9,7 +9,7 @@ Ierne Tennis: the tennis section's site for leagues, knockouts, double-eliminato
 There is no build, lint or unit-test suite.
 
 - **Dev server:** `python -m http.server 4322` (or any static server) from the repo root, then open http://localhost:4322/. Pages call the live Edge Function in `app-config.js`; there is no local backend. Serve over HTTP, because `main.js` skips service-worker registration on `file:`.
-- **API smoke test:** `node scripts/smoke-test.mjs` with `IERNE_TENNIS_ADMIN_SECRET` set. It creates throwaway "ZZ Test" data on the live API, checks scoring, standings, brackets, the ladder and account roles, then deletes it all.
+- **API smoke test:** `node scripts/smoke-test.mjs`. It signs in with an admin account (`IERNE_TENNIS_ADMIN_NICKNAME` / `IERNE_TENNIS_ADMIN_PASSWORD`), or else uses the Admin Mode secret `IERNE_TENNIS_ADMIN_SECRET`, read from the environment or a gitignored `.env` (see `.env.example`). It creates throwaway "ZZ Test" data on the live API, checks scoring, standings, brackets, the ladder and account roles, then deletes it all.
 - **Deploy the function** after **any** change under `supabase/functions/ierne-tennis-api/`: `supabase functions deploy ierne-tennis-api --no-verify-jwt --use-api`.
 - **Schema changes:** follow the `jp-shared-supabase` skill. Never run `supabase db push`. Add a timestamped file under `supabase/migrations/`, then apply it with the Supabase MCP `apply_migration`. If MCP is unavailable, ask the user to run the identical SQL in the Supabase SQL editor.
 
