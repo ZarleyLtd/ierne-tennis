@@ -131,4 +131,4 @@ The feedback actions live in `feedback.ts`, are routed before the other POST set
 3. `supabase secrets set IERNE_TENNIS_ADMIN_SECRET=<value>`
 4. `supabase functions deploy ierne-tennis-api --no-verify-jwt --use-api`
 5. Check `assets/js/config/app-config.js` points at `https://yzyipxvlsoxfphwobfkb.functions.supabase.co/ierne-tennis-api`.
-6. Run `node scripts/smoke-test.mjs` with `IERNE_TENNIS_ADMIN_SECRET` set.
+6. Run `node scripts/smoke-test.mjs` with an admin account in `.env` (`IERNE_TENNIS_ADMIN_NICKNAME`, `IERNE_TENNIS_ADMIN_PASSWORD`), or `IERNE_TENNIS_ADMIN_SECRET`.

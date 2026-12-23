@@ -4,23 +4,38 @@
 // "ZZ Test …"), exercises scoring, standings, brackets, the ladder and the
 // account roles, then deletes everything it created.
 //
-// Usage (PowerShell):
-//   $env:IERNE_TENNIS_API_URL = "https://yzyipxvlsoxfphwobfkb.functions.supabase.co/ierne-tennis-api"
-//   $env:IERNE_TENNIS_ADMIN_SECRET = "<admin secret>"
-//   node scripts/smoke-test.mjs
+// Admin calls sign in with an admin account (nickname and password), or, if those aren't set,
+// with the club admin secret (Unlock Admin Mode). Settings come from the environment or from
+// a .env file in the repo root (gitignored; see .env.example):
+//   IERNE_TENNIS_ADMIN_NICKNAME, IERNE_TENNIS_ADMIN_PASSWORD   an account with Admin rights
+//   IERNE_TENNIS_ADMIN_SECRET                                  fallback: the Admin Mode secret
+//   IERNE_TENNIS_API_URL                                       optional
+//
+// Usage: node scripts/smoke-test.mjs
 //
 // Test accounts cannot be deleted through the API; deleting their test
 // players removes them (accounts cascade from players).
 
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ENV_FILE = fileURLToPath(new URL('../.env', import.meta.url));
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+
 const API = process.env.IERNE_TENNIS_API_URL ||
   'https://yzyipxvlsoxfphwobfkb.functions.supabase.co/ierne-tennis-api';
-const PIN = process.env.IERNE_TENNIS_ADMIN_SECRET;
-if (!PIN) {
-  console.error('Set IERNE_TENNIS_ADMIN_SECRET first.');
+const ADMIN_NICKNAME = (process.env.IERNE_TENNIS_ADMIN_NICKNAME || '').trim();
+const ADMIN_PASSWORD = process.env.IERNE_TENNIS_ADMIN_PASSWORD || '';
+const PIN = (process.env.IERNE_TENNIS_ADMIN_SECRET || '').trim();
+if (!(ADMIN_NICKNAME && ADMIN_PASSWORD) && !PIN) {
+  console.error('Set IERNE_TENNIS_ADMIN_NICKNAME and IERNE_TENNIS_ADMIN_PASSWORD (an admin account),');
+  console.error('or IERNE_TENNIS_ADMIN_SECRET, in the environment or in .env.');
   process.exit(2);
 }
 
 let adminToken = '';
+/** The admin account's session, when the test signs in with an account rather than the secret. */
+let adminSession = '';
 let failures = 0;
 const created = { comps: [], players: [], pairs: [] };
 
@@ -42,6 +57,7 @@ async function get(params) {
 async function post(action, data = {}, opts = {}) {
   const env = { action, data };
   if (opts.admin !== false && adminToken) env.adminToken = adminToken;
+  if (opts.admin !== false && adminSession && !opts.session) env.sessionToken = adminSession;
   if (opts.session) env.sessionToken = opts.session;
   if (opts.admin === false) delete env.adminToken;
   const body = new URLSearchParams({ data: JSON.stringify(env) });
@@ -100,6 +116,8 @@ async function cleanup() {
     const r = await post('deletePlayer', { playerId: id });
     if (!r.success) console.log('  could not delete player ' + id + ': ' + r.error);
   }
+  // End the admin account's session that this run started.
+  if (adminSession) await post('signOut', {}, { admin: false, session: adminSession });
 }
 
 async function main() {
@@ -110,9 +128,19 @@ async function main() {
   console.log('Admin login');
   const bad = await post('adminLogin', { pin: 'wrong' });
   check(bad.status === 401, 'wrong PIN refused');
-  const login = await must('adminLogin', { pin: PIN });
-  adminToken = login.token;
-  check(!!adminToken, 'PIN gives a token');
+  const anon = await post('upsertPlayer', { playerName: 'ZZ Test nobody' }, { admin: false });
+  check(anon.status === 401, 'admin actions need a sign-in');
+  if (ADMIN_NICKNAME && ADMIN_PASSWORD) {
+    const signIn = await post('connect', { handle: ADMIN_NICKNAME, password: ADMIN_PASSWORD }, { admin: false });
+    if (!signIn.success) throw new Error('Admin account sign-in failed: ' + signIn.error);
+    if (!signIn.account || !signIn.account.isAdmin) throw new Error(ADMIN_NICKNAME + ' is not an admin account');
+    adminSession = signIn.sessionToken;
+    check(!!adminSession, 'admin account signs in (' + ADMIN_NICKNAME + ')');
+  } else {
+    const login = await must('adminLogin', { pin: PIN });
+    adminToken = login.token;
+    check(!!adminToken, 'PIN gives a token');
+  }
 
   console.log('Players and pairs');
   const p = [];
