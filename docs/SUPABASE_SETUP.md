@@ -33,7 +33,7 @@ This project is shared with other apps. Follow the `jp-shared-supabase` skill:
 
 - Never run `supabase db push`.
 - Put each schema change in a new timestamped file in `supabase/migrations/`, touching only `ierne_tennis`.
-- Apply it with the Supabase MCP `apply_migration`. If MCP is unavailable, run `supabase db query --linked -f <file>` (this does not record it in the shared migration history; the committed file is the record).
+- Apply it with the Supabase MCP `apply_migration`. If MCP is unavailable, ask the user to run the identical SQL in the Supabase SQL editor.
 - Deploy the function after any change under `supabase/functions/ierne-tennis-api/`:
 
 ```
@@ -90,9 +90,11 @@ GET requests take no custom headers. POST requests are `application/x-www-form-u
 
 | Action | Who | `data` |
 |---|---|---|
-| `register` | public | `inviteCode, handle, password, playerId` |
+| `register` | public | `inviteCode, handle, password`. The player comes from the invite; an invite with no player makes a non-player account with the invite's role |
 | `connect` | public | `handle, password` → `sessionToken, account` |
-| `resetPassword` | public | `handle, resetCode, newPassword` |
+| `resetPassword` | public | `handle, resetCode, newPassword`. Ends every session of the account; one error for a wrong nickname or code |
+| `previewInvite` | public, rate-limited | `inviteCode` → `invite: { purpose, playerId, playerName, nonPlayer, role, expiresAt }` |
+| `changePassword` | session | `currentPassword, newPassword`. Rate-limited; ends the account's other sessions and keeps this one |
 | `signOut`, `whoAmI` | session | none (session token on the envelope) |
 | `updateFixtureResult` | admin, approver, or a player in the match within 24 h | `fixtureId, sets[], matchDate?`. An empty `sets` clears the result. A bracket result cannot be cleared, or changed so the other side wins (409), once either side has a result in a later round; clear the later one first. |
 | `getResultSlip`, `uploadResultSlip`, `commitResultSlip`, `discardResultSlipSession`, `removeResultSlip` | as above | `fixtureId` (+ `base64, mimeType` to upload) |
@@ -111,7 +113,16 @@ GET requests take no custom headers. POST requests are `application/x-www-form-u
 | `deleteFixture` | admin | `fixtureId` |
 | `cancelChallenge` | admin | `fixtureId` of an unplayed ladder challenge |
 | `setLadderStartPositions` | admin | `compId, order[]` (entrant ids, top first) |
-| `issueInvite`, `listInvites`, `revokeInvite`, `listAccounts`, `disableAccount`, `setAccountAdmin`, `setAccountApprover` | admin | as in the snooker app |
+| `issueInvite` | admin | `purpose` (`register`\|`reset`). Register: `playerId` (a player with no account; making a new invite revokes their other unused ones), or `nonPlayer: true` with optional `role` (`approver`\|`admin`) and `label` (who it is for). Reset: `accountId`. Returns `code`, `expiresAt`, and `playerName` / `handle` / `role` |
+| `listInvites`, `revokeInvite`, `listAccounts`, `disableAccount`, `setAccountAdmin`, `setAccountApprover` | admin | as in the snooker app; `listInvites` adds `playerName`, `nonPlayer`, `role`; `listAccounts` adds `inviteNote` for non-player accounts |
+| `submitFeedback` | session of an admin account (not the Admin Mode secret) | `kind` (`bug`\|`idea`), `description` (≤ 5,000), `page`, `url` (secret parameters removed), `appVersion`, `context` (≤ 30 KB), `pageText` (≤ 60 KB), `images[]: { base64, mimeType }` (≤ 3, ≤ 1 MB each). 30 an hour per account. Returns `id` |
+| `listFeedback` | any signed-in account: own reports; an admin account: all (`mine: true` for own) | `status` (or `all`), `before`, `limit`. Returns `reports`, `counts`, `nextBefore`, `canReport`, `canReview` |
+| `getFeedback` | the reporter or an admin account | `id`. Returns `report` with `context`, `pageText`, `images[]: { url }` (signed, 1 hour) |
+| `setFeedbackStatus` | admin account | `id`, `status` (`new`\|`planned`\|`done`\|`declined`\|`duplicate`), optional `reviewNote`, `planRef`, `duplicateOf` (required for `duplicate`) |
+| `editFeedback` | admin account, or the reporter while the report is `new` (otherwise 409) | `id`, optional `kind`, `description`, `images[]: { index, base64, mimeType }` (replaces the stored picture at that 0-based position with a marked copy), `addImages[]: { base64, mimeType }` (adds pictures, 3 in all). Returns the report as `getFeedback` does |
+| `deleteFeedback` | admin account, or the reporter while the report is `new` | `id`. Deletes its pictures too |
+
+The feedback actions live in `feedback.ts`, are routed before the other POST sets, and check the session themselves. Reports are in `ierne_tennis.feedback_reports`; pictures are in the private bucket `ierne-tennis-feedback` at `<reportId>/<n>.<ext>`.
 
 ## Setting up from scratch
 

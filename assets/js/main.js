@@ -27,6 +27,8 @@ document.addEventListener('DOMContentLoaded', function () {
     ['adminPlayerRoot', 'AdminPlayerPage'],
     ['adminCompetitionsRoot', 'AdminCompetitionsPage'],
     ['adminAccountsRoot', 'AdminAccountsPage'],
+    // Reports (feedback.html): needs a signed-in account, not Admin Mode
+    ['feedbackRoot', 'FeedbackPage'],
     // Public pages
     ['home-carousel', 'IndexPage'],
     ['fixtures-list', 'FixturesPage'],

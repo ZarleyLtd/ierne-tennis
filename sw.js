@@ -1,7 +1,7 @@
 // Service worker: network first, cached shell as the offline fallback.
 // Bump the version whenever a shell file changes or the list below changes.
 var CACHE_PREFIX = 'ierne-tennis-shell-';
-var CACHE = CACHE_PREFIX + 'v9';
+var CACHE = CACHE_PREFIX + 'v10';
 var SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ var SHELL = [
   './fixtures.html',
   './results.html',
   './rules.html',
+  './feedback.html',
   './manifest.json',
   './assets/css/style.css',
   './assets/css/contextual-help.css',
@@ -18,6 +19,10 @@ var SHELL = [
   './assets/css/working-indicator.css',
   './assets/css/fixture-features.css',
   './assets/css/tennis.css',
+  './assets/css/admin-panel.css',
+  './assets/css/feedback-report.css',
+  './assets/css/feedback.css',
+  './assets/icons/icon.svg',
   './assets/icons/favicon-32.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -25,6 +30,7 @@ var SHELL = [
   './assets/images/court-hero.svg',
   './assets/js/scripts.min.js',
   './assets/js/config/app-config.js',
+  './assets/js/config/feedback-config.js',
   './assets/js/utils/api-client.js',
   './assets/js/utils/current-competition.js',
   './assets/js/utils/nav-competition.js',
@@ -49,11 +55,14 @@ var SHELL = [
   './assets/js/components/contextual-help.js',
   './assets/js/components/result-slip-upload.js',
   './assets/js/components/league-standings.js',
+  './assets/js/components/feedback-report.js',
+  './assets/js/vendor/modern-screenshot.js',
   './assets/js/pages/index.js',
   './assets/js/pages/fixtures.js',
   './assets/js/pages/results.js',
   './assets/js/pages/standings.js',
   './assets/js/pages/ladder.js',
+  './assets/js/pages/feedback.js',
   './assets/js/main.js'
 ];
 

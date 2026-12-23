@@ -6,15 +6,15 @@ A light, static site for the tennis section of the club: leagues, knockouts, dou
 
 ## Folders
 
-- `/` — the pages: `index`, `standings`, `ladder`, `fixtures`, `results`, `rules`, `404` and the `admin-*` pages.
+- `/` — the pages: `index`, `standings`, `ladder`, `fixtures`, `results`, `rules`, `feedback` (Reports), `404` and the `admin-*` pages.
 - `/components/` — header, footer and scripts, copied into every page.
-- `/assets/css/` — `style.css` (theme), `tennis.css` (tennis UI), `fixture-features.css` (result dialog), `admin-panel.css`, plus the synced shared UI styles.
+- `/assets/css/` — `style.css` (theme), `tennis.css` (tennis UI), `fixture-features.css` (result dialog), `admin-panel.css`, `feedback.css` (the report button and Reports page), plus the synced shared UI and feedback styles.
 - `/assets/js/` — config → utils → components → pages → `main.js`. See `assets/js/README.md`.
 - `/assets/images/` — the Ierne crest and the original court artwork.
 - `/assets/icons/` — app icons (crest on court green).
 - `/supabase/` — the schema migration and the `ierne-tennis-api` Edge Function.
 - `/scripts/` — `smoke-test.mjs`, an end-to-end check of the live API.
-- `/docs/` — `SPEC.md` (product spec), `SUPABASE_SETUP.md` (backend runbook and API), `UI_CONTEXTUAL_HELP.md`, `plans/`.
+- `/docs/` — `SPEC.md` (product spec), `SUPABASE_SETUP.md` (backend runbook and API), `UI_CONTEXTUAL_HELP.md`, `UI_BRIEF_MESSAGE.md`, `plans/`.
 
 ## Pages
 
@@ -29,7 +29,12 @@ A light, static site for the tennis section of the club: leagues, knockouts, dou
 | Manage Comps | Type, singles or doubles, match format, points, ladder rules, groups, pairs and entrants. |
 | Manage Players | Players, gender for mixed doubles, active flag, pairs and comps. |
 | Manage Fixtures | Generate or edit fixtures; list and cancel ladder challenges. |
-| Accounts | Registration codes and admin / approver rights. |
+| Accounts | Invites (for a player or a non-player account) and reset codes, sent as links; admin / approver rights. |
+| Reports | Bugs and ideas sent with the report button, their status and replies. Admin accounts only. |
+
+## Page to files (for reviewing feedback reports)
+
+A report's `page` is the page's `body[data-page]`. Each page is `<data-page>.html` (`home` is `index.html`, `error` is `404.html`, `admin-comps` is `admin-competitions.html`) with its module in `assets/js/pages/` (`index.js`, `standings.js`, `ladder.js`, `fixtures.js`, `results.js`, `admin-*.js`, `feedback.js`; Rules is `RulesPage` in `ladder.js`), routed by `assets/js/main.js`. Shared pieces: menu and footer in `components/`, sign-in and registration in `utils/player-session.js`, Admin Mode in `utils/admin-mode.js`, result entry in `pages/fixtures.js`, `components/result-slip-upload.js` and `utils/tennis-score.js`, brackets in `utils/knockout-bracket.js` and `utils/knockout-rounds.js`, standings in `components/league-standings.js`, the now-showing competition in `utils/current-competition.js` and `utils/nav-competition.js`. Server: `supabase/functions/ierne-tennis-api/index.ts` (reports in `feedback.ts`, accounts in `accounts.ts`, scoring in `scoring.ts`, brackets in `brackets.ts`, the ladder in `ladder.ts`).
 
 ## Changing the backend
 

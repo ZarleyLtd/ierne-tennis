@@ -20,7 +20,6 @@ var FixturesPage = {
   _slipPendingUploaded: false,
   _slipHasCommitted: false,
   _slipSaveSucceeded: false,
-  _slipSuppressDiscardOnClose: false,
   _resultSlipUploadInited: false,
   _resultDialogBindingsDone: false,
 
@@ -639,7 +638,6 @@ var FixturesPage = {
       });
     }
     dlg.addEventListener('close', function () {
-      if (self._slipSuppressDiscardOnClose) return;
       if (self._slipSaveSucceeded) {
         self._slipSaveSucceeded = false;
         return;
@@ -998,32 +996,14 @@ var FixturesPage = {
     if (document.getElementById('fixtures-list')) await this.render();
   },
 
-  /**
-   * The confirm overlay cannot sit above a modal <dialog>, so the result
-   * dialog closes while the question is asked and reopens if cancelled.
-   */
-  confirmClearingResult: async function () {
-    var dlg = document.getElementById('fixture-result-dialog');
-    var wasOpen = !!(dlg && dlg.open);
-    this._slipSuppressDiscardOnClose = true;
-    if (wasOpen) dlg.close();
-    var ok = false;
-    try {
-      ok = await ConfirmDialog.show({
-        title: 'Clear this result?',
-        message: 'The score and any result slip photo for this match will be removed. The match will show as unplayed.',
-        confirmLabel: 'Clear result',
-        cancelLabel: 'Keep it',
-        danger: true,
-      });
-    } finally {
-      this._slipSuppressDiscardOnClose = false;
-    }
-    if (!ok && wasOpen && typeof dlg.showModal === 'function') {
-      dlg.showModal();
-      this.focusResultDialogRoot();
-    }
-    return ok;
+  confirmClearingResult: function () {
+    return ConfirmDialog.show({
+      title: 'Clear this result?',
+      message: 'The score and any result slip photo for this match will be removed. The match will show as unplayed.',
+      confirmLabel: 'Clear result',
+      cancelLabel: 'Keep it',
+      danger: true,
+    });
   },
 
   clearResultFromDialog: async function () {
