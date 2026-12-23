@@ -29,7 +29,7 @@ A light, static site for the tennis section of the club: leagues, knockouts, dou
 | Manage Comps | Type, singles or doubles, match format, points, ladder rules, groups, pairs and entrants. |
 | Manage Players | Players, gender for mixed doubles, active flag, pairs and comps. |
 | Manage Fixtures | Generate or edit fixtures; list and cancel ladder challenges. |
-| Accounts | Registration codes and admin / approver rights. |
+| Accounts | Invites (for a player or a non-player account) and reset codes, sent as links; admin / approver rights. |
 | Reports | Bugs and ideas sent with the report button, their status and replies. Admin accounts only. |
 
 ## Page to files (for reviewing feedback reports)

@@ -19,7 +19,7 @@ There is no build, lint or unit-test suite.
 
 **Function modules:**
 - `index.ts`: router, auth gates, every handler.
-- `accounts.ts`: handles, passwords, invites and sessions.
+- `accounts.ts`: nicknames (the `handle` field), passwords, invites, sessions, the invite preview and Change password.
 - `scoring.ts`: set validation and the set line ("6-4 3-6 [10-7]").
 - `brackets.ts`: round robin, knockout and double-eliminator generation, unchanged from snooker.
 - `feedback.ts`: feedback report actions (see **Feedback reports**).
@@ -28,7 +28,7 @@ There is no build, lint or unit-test suite.
 **CORS constraint:** the function does not rely on preflight. Reads are `ApiClient.get({ action, ... })` (GET, no custom headers). Writes are `ApiClient.post(action, data)`: `application/x-www-form-urlencoded` with one `data` field holding JSON `{ action, data, adminToken?, sessionToken? }`.
 
 **Auth tiers** (see `dispatchPost`):
-- `PUBLIC_POST_ACTIONS`: register, connect, resetPassword, signOut, whoAmI.
+- `PUBLIC_POST_ACTIONS`: register, connect, resetPassword, signOut, whoAmI, previewInvite, changePassword (the last reads the session itself).
 - `FEEDBACK_ACTIONS` (`feedback.ts`): routed before the other sets; they check the account session themselves (admin accounts send and review reports).
 - `PLAYER_RESULT_ACTIONS`: results, result-slip photos and `createChallenge`. Allowed for admins and approvers, or a player in the match (either partner of a pair) within 24 hours of the result first being posted. Player-entered scores stay pending until approved.
 - `ADMIN_POST_ACTIONS`: need the HMAC `adminToken` from `adminLogin` (secret `IERNE_TENNIS_ADMIN_SECRET`) or an `is_admin` account. `approveFixtureResult` also accepts approvers.
@@ -37,6 +37,7 @@ New GET actions go in the GET switch; new POST actions go in the right set and i
 
 **Data model:**
 - A **player** is a person.
+- An **account** signs in with a nickname (column and API field `handle`; people see "nickname"). Each register invite names its player, or none: then it makes a **non-player account** (`player_id` null, `playerId` ""), which may be an approver or an admin (`invites.grant_role`).
 - An **entrant** is what plays: a single (id = player id), a pair (`pr:<a>+<b>`), a bracket placeholder (`wo:`/`lo:` + round code) or the `bye`.
 - `competitions` carry the type (`league` | `knockout` | `double-eliminator` | `ladder`), format (`singles` | `doubles` | `mixed`), match format, points scheme and ladder settings.
 - `competition_entrants` holds each roster. Knockout and ladder comps use the internal group `ko`.

@@ -1,6 +1,20 @@
 # Shared patterns: review and plan
 
-Status: **building** on branch `shared-patterns` (review 2026-12-23; decisions taken the same day).
+Status: **built** on branch `shared-patterns`, 23 Dec 2026; not merged. Still to do: the phone tests (item 1 step 11, the account tests below) and `node scripts/smoke-test.mjs`, which needs `IERNE_TENNIS_ADMIN_SECRET`.
+
+**As built:**
+
+- Migrations `20261223192816_ierne_tennis_feedback_reports` and `20261223193431_ierne_tennis_invites_player_and_non_player_accounts` are applied with MCP `apply_migration` and recorded. `ierne-tennis-api` is deployed with both.
+- Until this branch is merged, the live Accounts page can't make invites, because the server now wants a player or Non-player. Register on `main` still works: the server ignores its `playerId`.
+- `cursor-sites-shared` branch `ierne-tennis-feedback-target` adds `ierne-tennis` to `$feedbackTargets`. The three client files were copied for this app alone, the way `Copy-Utf8File` does, so the other apps' working trees were not touched.
+- Accounts were ported from CrossGunsSnooker (plans A and D) without its Delete account and Link to player, which are not in this plan. Tennis refuses `wo:`, `lo:` and `bye` as invite players. The menu keeps its Sign out item; the nickname chip opens the account menu.
+- The code dialog's code box and link field had white backgrounds in dark mode (the same in CrossGuns); `admin-panel.css` fixes them here.
+- `dialog:modal { margin: auto; }` (in `tennis.css`, from CrossGuns) now centres every modal dialog. The theme's reset had taken that margin away.
+- Tested:
+  - The deployed function: `listFeedback`, `previewInvite`, `changePassword`, `connect` and `issueInvite` give the expected refusals without a session or admin.
+  - Headless Edge against the live API: the invite and reset links open the right form filled in, and the invite preview answers.
+  - Headless Edge with the API stubbed: the Accounts page (player picker without placeholders or claimed players, the non-player fields, the invite code dialog), the account menu, Change password, and the Reports page with its delete confirmation over the report.
+  - Not yet tested: a real report, a real invite, registration, a reset or a password change against the live database.
 
 This plan checks ierne-tennis against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. The synced UI patterns are all in place. The two gaps are feedback reports, which this app never got, and the newer parts of the account pattern.
 

@@ -11,7 +11,7 @@ assets/js/
 │   ├── current-competition.js # the "now showing" competition (league, knockout, DE or ladder)
 │   ├── nav-competition.js     # shows Standings / Ladder / group filter for that competition
 │   ├── admin-mode.js          # Unlock Admin Mode + admin nav visibility
-│   ├── player-session.js      # Connect / Register / Reset and the signed-in account
+│   ├── player-session.js      # Connect / Register / Reset, invite and reset links, account menu, Change password
 │   ├── tennis-score.js        # set validation and set lines (mirrors scoring.ts)
 │   ├── knockout-rounds.js     # knockout and double-eliminator round codes and labels
 │   ├── knockout-bracket.js    # bracket drawing for the home card
@@ -26,7 +26,9 @@ assets/js/
 │   ├── confirm-dialog.js      # synced from cursor-sites-shared/ui
 │   └── working-indicator.js   # synced from cursor-sites-shared/ui
 ├── components/
+│   ├── code-dialog.js         # a new invite or reset code, shown once, with a message to share
 │   ├── contextual-help.js     # the ? button engine
+│   ├── feedback-report.js     # synced from cursor-sites-shared/feedback (report button and dialog)
 │   ├── league-standings.js    # standings table
 │   └── result-slip-upload.js  # score-card photo button and sheet
 ├── pages/
@@ -39,7 +41,7 @@ assets/js/
 │   ├── admin-fixtures.js      # fixture CRUD, generation, ladder challenge list
 │   ├── admin-players.js       # player list
 │   ├── admin-player.js        # one player: name, gender, active, pairs, comps
-│   └── admin-accounts.js      # registration codes and account roles
+│   └── admin-accounts.js      # invites, reset codes and account roles
 └── main.js                    # router: runs the module whose root element is on the page
 ```
 

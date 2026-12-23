@@ -28,6 +28,11 @@
 //   { "action": "...", "data": { ... }, "adminToken": "<HMAC token>", "sessionToken": "..." }
 // Env IERNE_TENNIS_ADMIN_SECRET is required for the admin PIN.
 //
+// Accounts (accounts.ts; no admin needed): register, connect, resetPassword, signOut, whoAmI,
+//   previewInvite (what an invite code is for), changePassword (needs a session).
+// A register invite names its player, or none: then it makes a non-player account, which may be
+// an approver or an admin. A non-player account's playerId is "".
+//
 // Feedback reports (feedback.ts; player session, admin accounts only for now):
 //   submitFeedback, listFeedback, getFeedback, setFeedbackStatus, editFeedback, deleteFeedback
 //
@@ -39,11 +44,13 @@ import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   ApiError,
+  changePassword,
   connectAccount,
   disableAccount,
   issueInvite,
   listAccounts,
   listInvites,
+  previewInvite,
   setAccountAdmin,
   setAccountApprover,
   readPlayerSession,
@@ -1230,7 +1237,15 @@ const ACCOUNT_ADMIN_ACTIONS = new Set([
   "setAccountApprover",
 ]);
 
-const PUBLIC_POST_ACTIONS = new Set(["register", "connect", "resetPassword", "signOut", "whoAmI"]);
+const PUBLIC_POST_ACTIONS = new Set([
+  "register",
+  "connect",
+  "resetPassword",
+  "signOut",
+  "whoAmI",
+  "previewInvite",
+  "changePassword",
+]);
 
 const PLAYER_RESULT_ACTIONS = new Set([
   "updateFixtureResult",
@@ -2019,19 +2034,21 @@ async function playerNameFor(playerId: string | null): Promise<string> {
 }
 
 async function resultEnteredByLabel(gate: EditorGate, sessionToken: string | undefined): Promise<string> {
-  if (gate.admin || !gate.editorPlayerId) return "Admin";
+  if (gate.admin) return "Admin";
   const name = await playerNameFor(gate.editorPlayerId);
   if (name) return name;
+  // A non-player account (an approver or admin with no player) is named by its nickname.
   const actor = await readPlayerSession(db(), sessionToken);
-  return actor?.handle || "Player";
+  return actor?.handle || (gate.editorPlayerId ? "Player" : "Admin");
 }
 
 async function resultApprovedByLabel(envelope: PostEnvelope): Promise<string> {
   const session = typeof envelope.sessionToken === "string" ? envelope.sessionToken.trim() : "";
   if (session) {
     const actor = await readPlayerSession(db(), session);
-    if (actor && (actor.isAdmin || actor.isApprover) && actor.playerId) {
-      return (await playerNameFor(actor.playerId)) || actor.handle || "Admin";
+    if (actor && (actor.isAdmin || actor.isApprover)) {
+      // A non-player account has no player name: use its nickname.
+      return (await playerNameFor(actor.playerId || null)) || actor.handle || "Admin";
     }
   }
   return "Admin";
@@ -2216,7 +2233,7 @@ async function handleCreateChallenge(envelope: PostEnvelope): Promise<Response> 
     if (!actor) return unauthorizedResponse("Sign in to make a challenge.");
     isAdmin = actor.isAdmin;
     if (!isAdmin || !data.challengerId) {
-      challengerId = state.order.find((id) => entrantMemberIds(state.entrants.get(id)).includes(actor.playerId)) || "";
+      challengerId = !actor.playerId ? "" : state.order.find((id) => entrantMemberIds(state.entrants.get(id)).includes(actor.playerId)) || "";
       if (!challengerId) return errorResponse("You are not on this ladder.", 403);
     }
   }
@@ -2387,6 +2404,8 @@ async function dispatchAccount(envelope: PostEnvelope, req: Request): Promise<Re
       case "resetPassword": return accountResult(await resetAccountPassword(sql, req, envelope.data));
       case "signOut": return accountResult(await signOutAccount(sql, envelope.sessionToken));
       case "whoAmI": return accountResult(await whoAmIAccount(sql, envelope.sessionToken));
+      case "previewInvite": return accountResult(await previewInvite(sql, req, envelope.data));
+      case "changePassword": return accountResult(await changePassword(sql, req, envelope.sessionToken, envelope.data));
       default: return errorResponse(`Unknown action: ${envelope.action}`, 400);
     }
   } catch (err) {

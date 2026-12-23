@@ -11,11 +11,15 @@ The tennis section needs the same kind of site the snooker section has: competit
 | Role | How they get it | What they can do |
 |---|---|---|
 | Guest | Nobody signs in | Read every public page. |
-| Player | Registers with a one-time code from an admin | Enter or correct the score of their own matches for 24 hours after it is first entered. Make ladder challenges. Their scores show as pending until approved. |
-| Approver | An admin ticks Approver on their account | Enter, edit and approve any score. Their own entries are approved at once. No other admin tools. |
-| Admin | The club admin secret (**Unlock Admin Mode**), or an account an admin has ticked Admin | Everything, including the manage pages. |
+| Player | Registers from a one-time invite an admin makes for them (the invite names the player) | Enter or correct the score of their own matches for 24 hours after it is first entered. Make ladder challenges. Their scores show as pending until approved. |
+| Approver | An admin ticks Approver on their account, or makes a non-player invite with the Approver role | Enter, edit and approve any score. Their own entries are approved at once. No other admin tools. |
+| Admin | The club admin secret (**Unlock Admin Mode**), or an account an admin has ticked Admin (or invited as a non-player Admin) | Everything, including the manage pages. |
 
 In doubles, either partner of a pair can enter the pair's score.
+
+An account may also have no player: a **non-player account**, for a committee member who doesn't play. It comes from a non-player invite, which can give it the Approver or Admin role. A plain non-player account can only read.
+
+People sign in with a **nickname** and a password. An admin sends each invite or reset code as a link (`index.html?invite=<code>`, `index.html?reset=<code>&handle=<nickname>`) that opens the right form filled in. A signed-in person can change their password from the account menu; that signs out their other devices.
 
 ## Competitions
 
@@ -92,7 +96,7 @@ Scores still waiting for approval count, and their rows are marked.
 | Manage Comps | Create and edit comps. Groups, pair builder, entrants, linked knockout stage, ladder starting order. |
 | Manage Players | Add and edit players (name, gender, active). See their pairs and comps. Delete unused pairs. |
 | Manage Fixtures | Generate a round robin or a draw, add or edit fixtures, and list or cancel ladder challenges. |
-| Accounts | Issue and revoke registration codes, issue reset codes, make admins or approvers, disable accounts. |
+| Accounts | Make invites for a player or for a non-player account, send them as a link, revoke unused invites and reset codes, make reset codes, make admins or approvers, disable accounts. |
 
 There are no bulk-load pages.
 
