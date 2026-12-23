@@ -99,7 +99,7 @@ var CodeDialog = (function () {
   function inviteOpening(o) {
     if (o.playerName) {
       return 'You’re invited to join the Ierne Tennis site as the player ' + o.playerName +
-        ', where you can enter your own match scores and make ladder challenges.';
+        ', where you can enter your own match scores.';
     }
     if (o.role === 'admin') {
       return 'You’re invited to join the Ierne Tennis site as an admin, where you can manage the competitions, players, fixtures and results.';

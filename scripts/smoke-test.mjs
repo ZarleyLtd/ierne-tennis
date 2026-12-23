@@ -250,14 +250,33 @@ async function main() {
 
   // ---------- Accounts and roles ----------
   console.log('Accounts');
-  const inv1 = await must('issueInvite', { purpose: 'register', label: 'smoke test player' });
-  const inv2 = await must('issueInvite', { purpose: 'register', label: 'smoke test approver' });
-  const reg1 = await post('register', { inviteCode: inv1.code, handle: 'zztestplayer', password: 'smoke-test-pass-1', playerId: p[0] }, { admin: false });
-  check(reg1.success, 'player registers with a code', reg1.error);
-  const reg2 = await post('register', { inviteCode: inv2.code, handle: 'zztestapprover', password: 'smoke-test-pass-2', playerId: p[5] }, { admin: false });
+  // Each register invite names its player; Register takes the player from the invite.
+  r = await post('issueInvite', { purpose: 'register' });
+  check(!r.success, 'an invite needs a player or Non-player', r.error);
+  r = await post('issueInvite', { purpose: 'register', playerId: 'bye' });
+  check(!r.success, 'the bye cannot be invited', r.error);
+  const inv1 = await must('issueInvite', { purpose: 'register', playerId: p[0] });
+  check(inv1.playerName === 'ZZ Test Player 1', 'the invite names its player', inv1.playerName);
+  const inv2 = await must('issueInvite', { purpose: 'register', playerId: p[5] });
+  const preview = await post('previewInvite', { inviteCode: inv1.code }, { admin: false });
+  check(preview.success && preview.invite.playerId === p[0] && !preview.invite.nonPlayer, 'the invite preview names the player', preview);
+  // A non-player invite (not registered here: cleanup removes accounts through their players).
+  const invNp = await must('issueInvite', { purpose: 'register', nonPlayer: true, role: 'approver', label: 'ZZ Test committee' });
+  const previewNp = await post('previewInvite', { inviteCode: invNp.code }, { admin: false });
+  check(previewNp.success && previewNp.invite.nonPlayer && previewNp.invite.role === 'approver', 'a non-player invite previews with its role', previewNp);
+  const listed = (await must('listInvites', {})).invites;
+  const npRow = listed.find((i) => i.nonPlayer && i.label === 'ZZ Test committee');
+  check(!!npRow, 'the non-player invite is listed');
+  if (npRow) await must('revokeInvite', { inviteId: npRow.id });
+  // The client's playerId is ignored: the account is the invite's player.
+  const reg1 = await post('register', { inviteCode: inv1.code, handle: 'zztestplayer', password: 'smoke-test-pass-1', playerId: p[6] }, { admin: false });
+  check(reg1.success && reg1.account && reg1.account.playerId === p[0], 'player registers as the invite’s player', reg1.error || (reg1.account && reg1.account.playerId));
+  const reg2 = await post('register', { inviteCode: inv2.code, handle: 'zztestapprover', password: 'smoke-test-pass-2' }, { admin: false });
   check(reg2.success, 'second account registers', reg2.error);
-  const reuse = await post('register', { inviteCode: inv1.code, handle: 'zztestagain', password: 'smoke-test-pass-3', playerId: p[6] }, { admin: false });
+  const reuse = await post('register', { inviteCode: inv1.code, handle: 'zztestagain', password: 'smoke-test-pass-3' }, { admin: false });
   check(!reuse.success, 'a used code is refused');
+  r = await post('issueInvite', { purpose: 'register', playerId: p[0] });
+  check(!r.success, 'a player with an account cannot be invited again', r.error);
   const s1 = reg1.sessionToken;
   const s2 = reg2.sessionToken;
   await must('setAccountApprover', { accountId: reg2.account.id || (await post('listAccounts')).accounts.find((a) => a.handle === 'zztestapprover').id, isApprover: true });
@@ -290,6 +309,24 @@ async function main() {
   } else {
     check(false, 'found a doubles match for the test pair');
   }
+
+  // ---------- Change password and reset ----------
+  console.log('Passwords');
+  r = await post('changePassword', { currentPassword: 'wrong-password', newPassword: 'smoke-test-pass-4' }, { admin: false, session: s1 });
+  check(r.status === 403, 'Change password refuses a wrong current password', r.error);
+  r = await post('changePassword', { currentPassword: 'smoke-test-pass-1', newPassword: 'smoke-test-pass-4' }, { admin: false, session: s1 });
+  check(r.success, 'Change password works with the current password', r.error);
+  r = await post('whoAmI', {}, { admin: false, session: s1 });
+  check(r.success, 'this session stays connected after Change password', r.error);
+  r = await post('connect', { handle: 'zztestplayer', password: 'smoke-test-pass-4' }, { admin: false });
+  check(r.success, 'the new password connects', r.error);
+  const reset = await must('issueInvite', { purpose: 'reset', accountId: reg1.account.id });
+  r = await post('resetPassword', { handle: 'zztestplayer', resetCode: 'WRONG123', newPassword: 'smoke-test-pass-5' }, { admin: false });
+  check(!r.success && /nickname or reset code is wrong/i.test(r.error || ''), 'a wrong reset code gets the one error', r.error);
+  r = await post('resetPassword', { handle: 'zztestplayer', resetCode: reset.code, newPassword: 'smoke-test-pass-5' }, { admin: false });
+  check(r.success, 'a reset code sets a new password', r.error);
+  r = await post('whoAmI', {}, { admin: false, session: s1 });
+  check(!r.success, 'a reset ends the account’s sessions');
 }
 
 main()
