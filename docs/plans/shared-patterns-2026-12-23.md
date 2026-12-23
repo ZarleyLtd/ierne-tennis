@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **plan only** (review 2026-12-23). Nothing built.
+Status: **building** on branch `shared-patterns` (review 2026-12-23; decisions taken the same day).
 
 This plan checks ierne-tennis against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. The synced UI patterns are all in place. The two gaps are feedback reports, which this app never got, and the newer parts of the account pattern.
 
@@ -27,9 +27,11 @@ Keep every storage key, event and cache name prefixed `ierneTennis` / `ierne-ten
 
 ## Decisions for you
 
-1. **Who may send reports?** The proposal is admin accounts only (signed in with a nickname), not the Admin Mode secret, the same as ierne-snooker and CrossGuns.
-2. **Invites tied to a player?** The proposal is yes, as in CrossGuns: the admin picks the player and Register loses its picker.
-3. **Non-player accounts?** These are invites with no player that can make an Approver or Admin account (CrossGuns plan D). Add them only if the section needs committee accounts that aren't players.
+Decided 2026-12-23:
+
+1. **Who may send reports?** Admin accounts only (signed in with a nickname), not the Admin Mode secret, the same as ierne-snooker and CrossGuns.
+2. **Invites tied to a player?** Yes, as in CrossGuns: the admin picks the player and Register loses its picker.
+3. **Non-player accounts?** Yes: an invite with no player makes an Approver or Admin account for committee members who don't play.
 
 ## Plan
 
@@ -38,14 +40,14 @@ Keep every storage key, event and cache name prefixed `ierneTennis` / `ierne-ten
 Follow the `jp-feedback-report` skill, porting from ierne-snooker:
 
 1. **Table and bucket:** copy `cursor-sites-shared/feedback/server/feedback-reports.sql` and fill in schema `ierne_tennis`, app `ierne-tennis`, bucket `ierne-tennis-feedback`, no tenant, and `account_id` → `ierne_tennis.accounts`. Create it with `supabase migration new ierne_tennis_feedback_reports`, apply it with MCP `apply_migration` on `yzyipxvlsoxfphwobfkb`, and rename the local file to the recorded version. Never `db push`.
-2. **Server:** copy `ierne-snooker/supabase/functions/ierne-api/feedback.ts` to `supabase/functions/ierne-tennis-api/feedback.ts`, retargeted to the schema, the bucket and this function's storage client (the result-slip code already has one). `mayReport()` is `actor.isAdmin` (decision 1). Route `submitFeedback`, `listFeedback`, `getFeedback`, `setFeedbackStatus`, `editFeedback` and `deleteFeedback` in `index.ts`, document them in `docs/SUPABASE_SETUP.md`, deploy with `supabase functions deploy ierne-tennis-api --no-verify-jwt --use-api`, and test with a real report.
+2. **Server:** copy `ierne-snooker/supabase/functions/ierne-api/feedback.ts` (newer than the canonical `cursor-sites-shared/feedback/server/feedback.ts` and the same account shape; it exposes one `dispatchFeedback`) to `supabase/functions/ierne-tennis-api/feedback.ts`, retargeted to the schema, the bucket and this function's storage client (the result-slip code already has one). `mayReport()` is `actor.isAdmin` (decision 1). Route `submitFeedback`, `listFeedback`, `getFeedback`, `setFeedbackStatus`, `editFeedback` and `deleteFeedback` to `dispatchFeedback` in `index.ts`, document them in `docs/SUPABASE_SETUP.md`, deploy with `supabase functions deploy ierne-tennis-api --no-verify-jwt --use-api`, and test with a real report.
 3. **Client files:** add `ierne-tennis` to `$feedbackTargets` in `cursor-sites-shared/scripts/sync-ui.ps1`, run it and commit in `cursor-sites-shared`.
 4. **Config:** copy ierne-snooker's `assets/js/config/feedback-config.js`, retargeted: `cachePrefix: 'ierne-tennis-shell-'`, this app's session event and storage keys, and `ui` mapped onto this app's dialog classes.
 5. **Every page:** the two stylesheets in the head; `feedback-config.js` after `app-config.js`; `feedback-report.js` with the components. Edit `components/scripts.html` first, then paste into every page.
 6. **Theme:** copy ierne-snooker's `assets/css/feedback.css` with this app's colours.
 7. **Reports page:** `feedback.html` plus `assets/js/pages/feedback.js`, ported from ierne-snooker (status filter and counts, Review section, edit, two pens, Attach a picture, delete while *new*). Use the shared `ConfirmDialog` for delete. Add **Reports** to the menu for admin accounts, and a route in `main.js`.
 8. **Help:** add the spec's keys (`chrome.feedback`, `feedback.kind`, `feedback.description`, `feedback.screenshot`, `feedback.attach`, `feedback.includeText`, `feedback.includeFields`, `feedback.details`, `feedback.send`, `feedback.yourReports`, `feedback.mark`, `feedback.edit`, `feedback.markSent`) and a `feedback` page entry.
-9. **Cache:** add the new files and `feedback.html` to `SHELL` in `sw.js` and bump `CACHE` (currently `ierne-tennis-shell-v9`).
+9. **Cache:** add the new files (including `assets/js/vendor/modern-screenshot.js`) and `feedback.html` to `SHELL` in `sw.js` and bump `CACHE` (currently `ierne-tennis-shell-v9`).
 10. **Docs:** add a **Feedback reports** section to `CLAUDE.md` (copy ierne-snooker's, retargeted), update `PROJECT_MAP.md` with *Page to files*, and add `.feedback/` to `.gitignore`.
 11. **Test** on a phone: the button shows only for admin accounts; the screenshot matches the screen, including a sideways-scrolled bracket and the sticky header; a report sends, appears on Reports, and its pictures open.
 
@@ -57,8 +59,8 @@ Same steps as ierne-snooker's item 3 (CrossGuns plan A), retargeted to `ierne_te
 - **Admin:** make an invite for a player on `admin-accounts.html`. A new `components/code-dialog.js`, copied from CrossGuns and retargeted to "Ierne Tennis", replaces the inline Copy and code-only Share in `admin-accounts.js`.
 - **Links:** `?invite=<code>` and `?reset=<code>&handle=<nickname>` on `index.html` open the forms filled in.
 - **Account dialog:** Change password, Switch account, Sign out.
-- **Wording:** "nickname", never "handle", in every label and help entry. `help-catalog.js` lines 72, 73, 145, 148, 149 and 235 say "handle" today.
-- **Non-player accounts:** only with decision 3.
+- **Wording:** "nickname", never "handle", in every user-facing label, message and help entry (`grep -i handle`): `help-catalog.js` (including the `sheet.handle` entry), `player-session.js`'s Connect and Register forms, `admin-accounts.html` and `admin-accounts.js`. Rewrite `sheet.registerLink` and drop `sheet.playerPick`, which describe the picker.
+- **Non-player accounts:** (decision 3) an invite may have no player and a role (Approver or Admin); Register then makes an account with no player.
 - Update `docs/SUPABASE_SETUP.md`, `CLAUDE.md`, `PROJECT_MAP.md` and the `sw.js` cache.
 
 ### 3. Order
@@ -69,7 +71,7 @@ Do item 1 before item 2: it is self-contained, and its review cycle is useful wh
 
 The shared confirm dialog now mounts inside the topmost open modal `<dialog>` (`CONFIRM_DIALOG.md`, "Behaviour" step 2).
 
-- In `assets/js/pages/fixtures.js`, `confirmClearingResult` (around lines 1001 to 1022) can ask from inside the result dialog. Remove the close, the reopen and `_slipSuppressDiscardOnClose` if nothing else needs it.
+- In `assets/js/pages/fixtures.js`, `confirmClearingResult` (around lines 1001 to 1022) can ask from inside the result dialog. Remove the close, the reopen, the comment above the function and `_slipSuppressDiscardOnClose` (set only there, read only in the dialog's close handler at line 642). Test: clear a result, cancel, and check the dialog and any pending slip photo are still there.
 - Remove the sentence "The confirm overlay cannot sit above a modal `<dialog>`…" from `CLAUDE.md`'s **Shared UI** paragraph.
 - Bump the `sw.js` cache.
 
@@ -79,12 +81,12 @@ The installable spec gives each app `assets/icons/icon.svg` with a full-bleed ba
 
 ### 6. Migration fallback (small)
 
-`CLAUDE.md` offers `supabase db query --linked -f <file>` when MCP is unavailable. That runs the SQL but doesn't record the version in the shared history. The shared rule is to ask the user to run the same SQL in the Supabase SQL editor; either way, note that the version must then be recorded. Align the wording with `jp-shared-supabase`, here and in `docs/SUPABASE_SETUP.md:34`.
+`CLAUDE.md:14` and `docs/SUPABASE_SETUP.md:36` offer `supabase db query --linked -f <file>` when MCP is unavailable. Replace that with the `jp-shared-supabase` rule: ask the user to run the identical SQL in the Supabase SQL editor.
 
 ### 7. Housekeeping (small)
 
 - `git status` shows `assets/icons/jpLogo-animated.svg` and `assets/js/utils/working-indicator.js` as modified. Only their line endings differ from the shared copies. Commit them with the next sync, or restore them.
-- Add `docs/UI_BRIEF_MESSAGE.md`, a few lines linking to the canonical spec, as `CONVENTIONS.md` asks.
+- Add `docs/UI_BRIEF_MESSAGE.md`, a few lines linking to the canonical spec, as `CONVENTIONS.md` asks. (`docs/UI_CONTEXTUAL_HELP.md` already exists.)
 
 ## Checked and fine
 

@@ -33,7 +33,7 @@ This project is shared with other apps. Follow the `jp-shared-supabase` skill:
 
 - Never run `supabase db push`.
 - Put each schema change in a new timestamped file in `supabase/migrations/`, touching only `ierne_tennis`.
-- Apply it with the Supabase MCP `apply_migration`. If MCP is unavailable, run `supabase db query --linked -f <file>` (this does not record it in the shared migration history; the committed file is the record).
+- Apply it with the Supabase MCP `apply_migration`. If MCP is unavailable, ask the user to run the identical SQL in the Supabase SQL editor.
 - Deploy the function after any change under `supabase/functions/ierne-tennis-api/`:
 
 ```
